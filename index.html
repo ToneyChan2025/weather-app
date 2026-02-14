@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天气预报</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: background 0.5s ease;
+        }
+        
+        body.sunny {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        body.cloudy {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        body.rainy {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        body.snowy {
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .weather-info {
+            text-align: center;
+            padding: 20px 0;
+        }
+        
+        .city-name {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .temperature {
+            font-size: 72px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .weather-desc {
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .detail-item {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .detail-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .forecast {
+            margin-top: 30px;
+        }
+        
+        .forecast h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .forecast-list {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        
+        .forecast-item {
+            min-width: 80px;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .forecast-day {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        
+        .forecast-temp {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .recent-cities {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .recent-cities h4 {
+            margin-bottom: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .city-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .city-tag {
+            padding: 5px 12px;
+            background: rgba(102, 126, 234, 0.2);
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #667eea;
+            transition: background 0.3s;
+        }
+        
+        .city-tag:hover {
+            background: rgba(102, 126, 234, 0.4);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 20px;
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .temperature {
+                font-size: 56px;
+            }
+            
+            .details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ 天气预报</h1>
+        
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="输入城市名称（如：北京、上海）" value="北京">
+            <button onclick="searchWeather()">搜索</button>
+        </div>
+        
+        <div id="weatherContent">
+            <div class="loading">正在加载天气数据...</div>
+        </div>
+        
+        <div class="recent-cities" id="recentCities" style="display: none;">
+            <h4>最近搜索</h4>
+            <div class="city-tags" id="cityTags"></div>
+        </div>
+    </div>
+
+    <script>
+        // 使用 OpenWeatherMap API（需要免费 API Key）
+        // 这里使用模拟数据演示
+        
+        const mockWeatherData = {
+            '北京': { temp: 22, desc: '晴朗', humidity: 45, wind: 12, type: 'sunny' },
+            '上海': { temp: 25, desc: '多云', humidity: 65, wind: 15, type: 'cloudy' },
+            '广州': { temp: 28, desc: '小雨', humidity: 80, wind: 10, type: 'rainy' },
+            '深圳': { temp: 29, desc: '雷阵雨', humidity: 75, wind: 18, type: 'rainy' },
+            '杭州': { temp: 24, desc: '阴天', humidity: 60, wind: 8, type: 'cloudy' },
+            '成都': { temp: 20, desc: '多云', humidity: 70, wind: 5, type: 'cloudy' },
+            '武汉': { temp: 26, desc: '晴朗', humidity: 55, wind: 10, type: 'sunny' },
+            '西安': { temp: 23, desc: '晴朗', humidity: 40, wind: 14, type: 'sunny' },
+            '重庆': { temp: 27, desc: '小雨', humidity: 78, wind: 6, type: 'rainy' },
+            '南京': { temp: 24, desc: '多云', humidity: 62, wind: 11, type: 'cloudy' }
+        };
+        
+        // 获取最近搜索的城市
+        function getRecentCities() {
+            const cities = localStorage.getItem('recentCities');
+            return cities ? JSON.parse(cities) : [];
+        }
+        
+        // 保存最近搜索的城市
+        function saveRecentCity(city) {
+            let cities = getRecentCities();
+            cities = cities.filter(c => c !== city);
+            cities.unshift(city);
+            cities = cities.slice(0, 5);
+            localStorage.setItem('recentCities', JSON.stringify(cities));
+            displayRecentCities();
+        }
+        
+        // 显示最近搜索的城市
+        function displayRecentCities() {
+            const cities = getRecentCities();
+            const container = document.getElementById('recentCities');
+            const tagsContainer = document.getElementById('cityTags');
+            
+            if (cities.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+            
+            container.style.display = 'block';
+            tagsContainer.innerHTML = cities.map(city => 
+                `&lt;span class="city-tag" onclick="searchCity('${city}')"&gt;${city}&lt;/span&gt;`
+            ).join('');
+        }
+        
+        // 搜索指定城市
+        function searchCity(city) {
+            document.getElementById('cityInput').value = city;
+            searchWeather();
+        }
+        
+        // 搜索天气
+        function searchWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            if (!city) {
+                alert('请输入城市名称');
+                return;
+            }
+            
+            const content = document.getElementById('weatherContent');
+            content.innerHTML = '&lt;div class="loading"&gt;正在加载天气数据...&lt;/div&gt;';
+            
+            // 模拟 API 延迟
+            setTimeout(() => {
+                const data = mockWeatherData[city];
+                
+                if (!data) {
+                    content.innerHTML = `
+                        &lt;div class="error"&gt;
+                            未找到 "${city}" 的天气数据&lt;br>
+                            &lt;small>请尝试：北京、上海、广州、深圳、杭州、成都、武汉、西安、重庆、南京&lt;/small>
+                        &lt;/div&gt;
+                    `;
+                    return;
+                }
+                
+                // 更新背景
+                document.body.className = data.type;
+                
+                // 生成未来5天预报
+                const forecast = generateForecast(data.temp);
+                
+                // 显示天气信息
+                content.innerHTML = `
+                    &lt;div class="weather-info"&gt;
+                        &lt;div class="city-name"&gt;${city}&lt;/div&gt;
+                        &lt;div class="temperature"&gt;${data.temp}°&lt;/div&gt;
+                        &lt;div class="weather-desc"&gt;${data.desc}&lt;/div&gt;
+                        
+                        &lt;div class="details"&gt;
+                            &lt;div class="detail-item"&gt;
+                                &lt;div class="detail-label"&gt;湿度&lt;/div&gt;
+                                &lt;div class="detail-value"&gt;${data.humidity}%&lt;/div&gt;
+                            &lt;/div&gt;
+                            &lt;div class="detail-item"&gt;
+                                &lt;div class="detail-label"&gt;风速&lt;/div&gt;
+                                &lt;div class="detail-value"&gt;${data.wind} km/h&lt;/div&gt;
+                            &lt;/div&gt;
+                            &lt;div class="detail-item"&gt;
+                                &lt;div class="detail-label"&gt;体感&lt;/div&gt;
+                                &lt;div class="detail-value"&gt;${data.temp + 2}°&lt;/div&gt;
+                            &lt;/div&gt;
+                        &lt;/div&gt;
+                        
+                        &lt;div class="forecast"&gt;
+                            &lt;h3&gt;未来5天预报&lt;/h3&gt;
+                            &lt;div class="forecast-list"&gt;
+                                ${forecast.map(f => `
+                                    &lt;div class="forecast-item"&gt;
+                                        &lt;div class="forecast-day"&gt;${f.day}&lt;/div&gt;
+                                        &lt;div class="forecast-temp"&gt;${f.temp}°&lt;/div&gt;
+                                    &lt;/div&gt;
+                                `).join('')}
+                            &lt;/div&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+                `;
+                
+                // 保存到最近搜索
+                saveRecentCity(city);
+                
+            }, 800);
+        }
+        
+        // 生成预报数据
+        function generateForecast(currentTemp) {
+            const days = ['明天', '后天', '周三', '周四', '周五'];
+            return days.map(day => ({
+                day,
+                temp: currentTemp + Math.floor(Math.random() * 10) - 5
+            }));
+        }
+        
+        // 页面加载时
+        document.addEventListener('DOMContentLoaded', () => {
+            displayRecentCities();
+            searchWeather(); // 默认搜索北京
+            
+            // 回车搜索
+            document.getElementById('cityInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchWeather();
+            });
+        });
+    </script>
+</body>
+</html>
